@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String      @id @default(cuid())
+  name       String
+  email      String      @unique
+  createdAt  DateTime    @default(now())
+  horoscopes Horoscope[]
+
+  @@map("users")
+}
+
+model Horoscope {
+  id                 String              @id @default(cuid())
+  userId             String?
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name               String
+  gender             String              @default("MALE")
+  dob                String              // ISO date YYYY-MM-DD
+  birthTime          String              // HH:mm or HH:mm:ss (24-hour)
+  birthplace         String
+  latitude           Float
+  longitude          Float
+  timezone           String              @default("Asia/Kolkata")
+  ayanamsa           String              @default("LAHIRI")
+  customAyanamsa     Float?
+  calculationMode    String              @default("COMBINED") // TRADITIONAL | ASTRONOMICAL | COMBINED
+  nodeType           String              @default("MEAN")     // MEAN | TRUE
+  tamilYear          String?
+  tamilMonth         String?
+  tamilDate          String?
+  lagnaTableJson     String?             // Optional JSON array of traditional Lagna duration table
+  notes              String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  panchangamInput    PanchangamInput?
+  planetaryPositions PlanetaryPosition[]
+  calculatedResult   CalculatedResult?
+
+  @@index([createdAt])
+  @@index([name])
+  @@map("horoscopes")
+}
+
+model PanchangamInput {
+  id                 String    @id @default(cuid())
+  horoscopeId        String    @unique
+  horoscope          Horoscope @relation(fields: [horoscopeId], references: [id], onDelete: Cascade)
+  nakshatra          Int       // 0..26 (Ashwini..Revati)
+  todayStarDuration  String    // Nazhigai.Vinadi format e.g. "57.59"
+  previousStarEnding String    // Nazhigai.Vinadi format e.g. "52.05"
+  sunrise            String    // HH:mm or HH:mm:ss
+  source             String?
+  panchangamAyanamsa String?
+  isBeforeSunrise    Boolean   @default(false)
+
+  @@map("panchangam_inputs")
+}
+
+model PlanetaryPosition {
+  id          String    @id @default(cuid())
+  horoscopeId String
+  horoscope   Horoscope @relation(fields: [horoscopeId], references: [id], onDelete: Cascade)
+  planet      String    // SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU
+  inputMode   String    @default("EXACT") // RASI_ONLY | EXACT
+  rasi        Int       // 0..11 (Mesham..Meenam)
+  degree      Int?      // 0..29
+  minutes     Int?      // 0..59
+  seconds     Float?    // 0..59.999
+  retrograde  Boolean   @default(false)
+  source      String    @default("MANUAL") // MANUAL | ASTRONOMICAL | ESTIMATED
+  longitude   Float?
+
+  @@unique([horoscopeId, planet])
+  @@map("planetary_positions")
+}
+
+model CalculatedResult {
+  id                  String    @id @default(cuid())
+  horoscopeId         String    @unique
+  horoscope           Horoscope @relation(fields: [horoscopeId], references: [id], onDelete: Cascade)
+  adiyantham          String?   // Nazhigai.Vinadi e.g. "65.54"
+  previousRemaining   String?   // Nazhigai.Vinadi e.g. "7.55"
+  udhayathiNazhigai   String?   // Nazhigai.Vinadi e.g. "9.38"
+  elapsedDuration     String?   // Nazhigai.Vinadi e.g. "17.33"
+  remainingDuration   String?   // Nazhigai.Vinadi e.g. "48.21"
+  nakshatra           String    // English name
+  nakshatraTamil      String    // Tamil name
+  padham              Int       // 1..4
+  moonRasi            String    // English name
+  moonRasiTamil       String    // Tamil name
+  traditionalMoonLon  Float?
+  astronomicalMoonLon Float
+  lagna               String    // English name
+  lagnaTamil          String    // Tamil name
+  lagnaDegree         Float     // Degree within Rasi (0..30)
+  lagnaNavamsa        String    // English Navamsa Rasi
+  dasaLord            String    // English Dasa lord
+  dasaLordTamil       String    // Tamil Dasa lord
+  dasaYears           Int
+  dasaMonths          Int
+  dasaDays            Int
+  ayanamsa            String
+  ayanamsaValue       Float
+  auditLogJson        String    // JSON array of calculation audit steps
+  fullResultJson      String    // Complete serialized HoroscopeCalculationResult
+  calculatedAt        DateTime  @default(now())
+
+  @@map("calculated_results")
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("app_settings")
+}
