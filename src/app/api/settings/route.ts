@@ -11,6 +11,7 @@ const settingsUpdateSchema = z.object({
   defaultTimezone: z.string().min(1).max(100).optional(),
   defaultLanguage: z.enum(["tamil", "english", "bilingual"]).optional(),
   defaultCalculationMode: z.enum(["TRADITIONAL", "ASTRONOMICAL", "COMBINED"]).optional(),
+  defaultEphemerisSystem: z.enum(["VAKYA", "THIRUGANITHA"]).optional(),
   panchangamSource: z.string().max(200).optional(),
 });
 

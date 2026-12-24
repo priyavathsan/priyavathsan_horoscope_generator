@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Database, Loader2, Save, Settings } from "lucide-react";
 import { COMMON_TIMEZONES, DEFAULT_AYANAMSA_INFO } from "@/lib/astro";
-import type { AyanamsaType, CalculationMode, DisplayLanguage, NodeType } from "@/lib/astro/types";
+import type { AyanamsaType, CalculationMode, DisplayLanguage, EphemerisSystem, NodeType } from "@/lib/astro/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ export default function SettingsPage() {
   const [defaultTimezone, setDefaultTimezone] = useState("Asia/Kolkata");
   const [defaultLanguage, setDefaultLanguage] = useState<DisplayLanguage>("bilingual");
   const [defaultCalculationMode, setDefaultCalculationMode] = useState<CalculationMode>("COMBINED");
+  const [defaultEphemerisSystem, setDefaultEphemerisSystem] = useState<EphemerisSystem>("VAKYA");
   const [panchangamSource, setPanchangamSource] = useState("");
   const [storageInfo, setStorageInfo] = useState<{ backend: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,6 +38,7 @@ export default function SettingsPage() {
           setDefaultTimezone(data.settings.defaultTimezone);
           setDefaultLanguage(data.settings.defaultLanguage);
           setDefaultCalculationMode(data.settings.defaultCalculationMode);
+          setDefaultEphemerisSystem(data.settings.defaultEphemerisSystem ?? "VAKYA");
           setPanchangamSource(data.settings.panchangamSource ?? "");
         }
         if (data.storage) setStorageInfo(data.storage);
@@ -59,6 +61,7 @@ export default function SettingsPage() {
           defaultTimezone,
           defaultLanguage,
           defaultCalculationMode,
+          defaultEphemerisSystem,
           panchangamSource,
         }),
       });
@@ -153,6 +156,13 @@ export default function SettingsPage() {
                     <option value="bilingual">Bilingual (Tamil + English)</option>
                     <option value="tamil">Tamil (தமிழ்)</option>
                     <option value="english">English</option>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Default Panchangam System</Label>
+                  <Select value={defaultEphemerisSystem} onChange={(e) => setDefaultEphemerisSystem(e.target.value as EphemerisSystem)}>
+                    <option value="VAKYA">Vakya (Surya Siddhanta — Default)</option>
+                    <option value="THIRUGANITHA">Thiruganitha (Drik / VSOP87)</option>
                   </Select>
                 </div>
                 <div className="space-y-1.5">

@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./constants";
 export * from "./nazhigai";
 export * from "./ephemeris";
+export * from "./vakya";
 export * from "./panchangam";
 export * from "./lagna";
 export * from "./dasa";

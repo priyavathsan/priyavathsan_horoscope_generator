@@ -287,4 +287,45 @@ describe("Traditional South Indian Vedic Jathagam Calculator — Mandatory Tests
     expect(() => parseNazhigai("10.99")).toThrow();
     expect(() => parseNazhigai("-5.10")).toThrow();
   });
+
+  // Test 11: Vakya (Surya Siddhanta) default vs Thiruganitha (Drik) on 1991-12-18 13:55 IST
+  it("supports Vakya (Surya Siddhanta) as default where Budhan is Direct on 1991-12-18 13:55 IST", () => {
+    const vakyaRes = calculateHoroscope({
+      name: "Priya",
+      gender: "FEMALE",
+      dob: "1991-12-18",
+      birthTime: "13:55",
+      birthplace: "Chennai",
+      latitude: 13.0827,
+      longitude: 80.2707,
+      timezone: "Asia/Kolkata",
+      ayanamsa: "LAHIRI",
+      calculationMode: "COMBINED",
+      nodeType: "MEAN",
+      manualPlanets: [],
+    });
+    const drikRes = calculateHoroscope({
+      name: "Priya",
+      gender: "FEMALE",
+      dob: "1991-12-18",
+      birthTime: "13:55",
+      birthplace: "Chennai",
+      latitude: 13.0827,
+      longitude: 80.2707,
+      timezone: "Asia/Kolkata",
+      ayanamsa: "LAHIRI",
+      calculationMode: "COMBINED",
+      ephemerisSystem: "THIRUGANITHA",
+      nodeType: "MEAN",
+      manualPlanets: [],
+    });
+
+    expect(vakyaRes.ephemerisSystem).toBe("VAKYA");
+    const vakyaMercury = vakyaRes.planets.find((p) => p.planet.key === "MERCURY");
+    const drikMercury = drikRes.planets.find((p) => p.planet.key === "MERCURY");
+    expect(vakyaMercury?.retrograde).toBe(false);
+    expect(vakyaMercury?.rasi.en).toBe("Viruchigam");
+    expect(drikMercury?.retrograde).toBe(true);
+    expect(drikRes.ephemerisSystem).toBe("THIRUGANITHA");
+  });
 });

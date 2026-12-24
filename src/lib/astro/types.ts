@@ -3,6 +3,7 @@ import { z } from "zod";
 export type Gender = "MALE" | "FEMALE" | "OTHER";
 export type AyanamsaType = "LAHIRI" | "RAMAN" | "KP" | "CUSTOM";
 export type CalculationMode = "TRADITIONAL" | "ASTRONOMICAL" | "COMBINED";
+export type EphemerisSystem = "VAKYA" | "THIRUGANITHA";
 export type NodeType = "MEAN" | "TRUE";
 export type PlanetKey =
   | "SUN"
@@ -121,6 +122,7 @@ export interface HoroscopeInput {
   ayanamsa: AyanamsaType;
   customAyanamsa?: number | null;
   calculationMode: CalculationMode;
+  ephemerisSystem?: EphemerisSystem;
   nodeType: NodeType;
   tamilYear?: string | null;
   tamilMonth?: string | null;
@@ -368,6 +370,7 @@ export interface TamilHoroscopeText {
 export interface HoroscopeCalculationResult {
   calculatedAt: string;
   calculationMode: CalculationMode;
+  ephemerisSystem?: EphemerisSystem;
   ayanamsaType: AyanamsaType;
   ayanamsaValue: number;
   ayanamsaDms: DmsValue;
@@ -404,6 +407,7 @@ export interface SavedHoroscopeRecord {
   ayanamsa: AyanamsaType;
   customAyanamsa?: number | null;
   calculationMode: CalculationMode;
+  ephemerisSystem?: EphemerisSystem;
   nodeType: NodeType;
   tamilYear?: string | null;
   tamilMonth?: string | null;
@@ -473,6 +477,7 @@ export const horoscopeInputSchema = z.object({
   ayanamsa: z.enum(["LAHIRI", "RAMAN", "KP", "CUSTOM"]).default("LAHIRI"),
   customAyanamsa: z.coerce.number().min(-30).max(60).optional().nullable(),
   calculationMode: z.enum(["TRADITIONAL", "ASTRONOMICAL", "COMBINED"]).default("COMBINED"),
+  ephemerisSystem: z.enum(["VAKYA", "THIRUGANITHA"]).default("VAKYA"),
   nodeType: z.enum(["MEAN", "TRUE"]).default("MEAN"),
   tamilYear: z.string().max(100).optional().nullable(),
   tamilMonth: z.string().max(100).optional().nullable(),

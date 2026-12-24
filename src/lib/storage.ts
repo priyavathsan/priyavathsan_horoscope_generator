@@ -7,6 +7,7 @@ import {
   AyanamsaType,
   CalculationMode,
   DisplayLanguage,
+  EphemerisSystem,
   Gender,
   HoroscopeCalculationResult,
   HoroscopeInput,
@@ -24,6 +25,7 @@ export interface AppSettingsData {
   defaultTimezone: string;
   defaultLanguage: DisplayLanguage;
   defaultCalculationMode: CalculationMode;
+  defaultEphemerisSystem: EphemerisSystem;
   panchangamSource: string;
 }
 
@@ -34,7 +36,8 @@ export const DEFAULT_APP_SETTINGS: AppSettingsData = {
   defaultTimezone: "Asia/Kolkata",
   defaultLanguage: "bilingual",
   defaultCalculationMode: "COMBINED",
-  panchangamSource: "Sri Vaishnava Vakya / Thiruganitha Panchangam",
+  defaultEphemerisSystem: "VAKYA",
+  panchangamSource: "Sri Vaishnava Vakya Panchangam",
 };
 
 interface LocalStoreFile {
@@ -576,6 +579,7 @@ export async function recalculateHoroscopeById(
     ayanamsa: existing.ayanamsa,
     customAyanamsa: existing.customAyanamsa,
     calculationMode: existing.calculationMode,
+    ephemerisSystem: existing.ephemerisSystem ?? "VAKYA",
     nodeType: existing.nodeType,
     tamilYear: existing.tamilYear,
     tamilMonth: existing.tamilMonth,

@@ -84,6 +84,44 @@ export function HoroscopeResultsView({
     }
   };
 
+  const handleSwitchSystem = async (nextSystem: "VAKYA" | "THIRUGANITHA") => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/horoscopes/${record.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: record.name,
+          gender: record.gender,
+          dob: record.dob,
+          birthTime: record.birthTime,
+          birthplace: record.birthplace,
+          latitude: record.latitude,
+          longitude: record.longitude,
+          timezone: record.timezone,
+          ayanamsa: record.ayanamsa,
+          customAyanamsa: record.customAyanamsa,
+          calculationMode: record.calculationMode,
+          ephemerisSystem: nextSystem,
+          nodeType: record.nodeType,
+          tamilYear: record.tamilYear,
+          tamilMonth: record.tamilMonth,
+          tamilDate: record.tamilDate,
+          notes: record.notes,
+          panchangam: record.panchangam,
+          manualPlanets: record.manualPlanets ?? [],
+          lagnaTable: record.lagnaTable,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.item) {
+        setRecord(data.item);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!confirm(`Delete horoscope for "${record.name}"?`)) return;
     setBusy(true);
@@ -116,6 +154,9 @@ export function HoroscopeResultsView({
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge className="bg-gold-500/20 text-gold-200 border-gold-400/40">
+                {result.ephemerisSystem === "THIRUGANITHA" ? "THIRUGANITHA (DRIK)" : "VAKYA (SURYA SIDDHANTA)"}
+              </Badge>
+              <Badge className="bg-gold-500/15 text-gold-100 border-gold-400/30">
                 {result.calculationMode}
               </Badge>
               <Badge className="bg-white/10 text-ivory-100 border-white/20">
@@ -136,6 +177,28 @@ export function HoroscopeResultsView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* System switcher */}
+            <div className="inline-flex rounded-lg border border-gold-400/40 bg-maroon-950/60 p-0.5 text-xs">
+              {(["VAKYA", "THIRUGANITHA"] as const).map((sys) => {
+                const activeSys = (result.ephemerisSystem ?? "THIRUGANITHA") === sys;
+                return (
+                  <button
+                    key={sys}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleSwitchSystem(sys)}
+                    className={`px-2.5 py-1 rounded-md transition-colors ${
+                      activeSys
+                        ? "bg-gold-500 text-maroon-950 font-semibold"
+                        : "text-ivory-200 hover:text-white"
+                    }`}
+                  >
+                    {sys === "VAKYA" ? "Vakya" : "Thiruganitha"}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Language switcher */}
             <div className="inline-flex rounded-lg border border-gold-400/40 bg-maroon-950/60 p-0.5 text-xs">
               {(["bilingual", "tamil", "english"] as const).map((l) => (

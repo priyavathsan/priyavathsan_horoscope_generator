@@ -228,7 +228,7 @@ export function HoroscopeReportPdf({
             {/* Planetary Positions Table */}
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-maroon-800 mb-2">
-                Planetary Positions (Sidereal — {result.ayanamsaType})
+                Planetary Positions ({result.ephemerisSystem === "THIRUGANITHA" ? `Thiruganitha / Drik — ${result.ayanamsaType}` : "Vakya Panchangam — Surya Siddhanta"})
               </h3>
               <table className="w-full text-[11px] border-collapse border border-temple-border">
                 <thead>
@@ -391,28 +391,28 @@ export function HoroscopeReportPdf({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 border-b border-temple-border/60 pb-1 mb-1">
-                      <span className="font-bold text-maroon-800 font-tamil text-[10.5px] truncate">
+                      <span className="font-bold text-maroon-800 font-tamil text-[10px] leading-normal py-0.5">
                         {m.lord.ta} ({m.lord.en.split(" ")[0]}) {m.isBirthDasa ? "★" : ""}
                       </span>
                       {m.isCurrent && (
-                        <span className="rounded bg-gold-500/20 px-1 py-0.5 text-[8px] font-bold uppercase text-maroon-900 shrink-0">
+                        <span className="rounded bg-gold-500/20 px-1 py-0.5 text-[7.5px] font-bold uppercase text-maroon-900 shrink-0">
                           Current
                         </span>
                       )}
                       {isNext && (
-                        <span className="rounded bg-maroon-700/10 px-1 py-0.5 text-[8px] font-bold uppercase text-maroon-800 shrink-0">
+                        <span className="rounded bg-maroon-700/10 px-1 py-0.5 text-[7.5px] font-bold uppercase text-maroon-800 shrink-0">
                           Next
                         </span>
                       )}
                     </div>
-                    <div className="text-[9px] font-mono text-temple-muted mb-1">
+                    <div className="text-[8.5px] font-mono text-temple-muted mb-1">
                       {m.startDate} → {m.endDate}
                     </div>
-                    <div className="grid grid-cols-3 gap-x-1 gap-y-0.5 text-[8px]">
+                    <div className="grid grid-cols-2 gap-x-1.5 gap-y-0.5 text-[8px] leading-snug">
                       {m.antardashas.map((a) => (
                         <div
                           key={`${a.lord.planet}-${a.startDate}`}
-                          className={`truncate ${a.isCurrent ? "font-bold text-maroon-800" : "text-temple-muted"}`}
+                          className={`whitespace-nowrap ${a.isCurrent ? "font-bold text-maroon-800" : "text-temple-muted"}`}
                         >
                           {a.lord.ta}: {a.endDate.slice(0, 7)}
                         </div>
@@ -449,12 +449,12 @@ export function HoroscopeReportPdf({
                         key={`focus-${dasa.lord.planet}-${dasa.startDate}`}
                         className="rounded-lg border border-gold-400/80 overflow-hidden bg-white"
                       >
-                        <div className="bg-maroon-700 text-ivory-50 px-2.5 py-1.5 flex items-center justify-between gap-2">
+                        <div className="bg-maroon-700 text-ivory-50 px-2.5 py-2 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="text-[9px] text-gold-200 font-semibold uppercase tracking-wide">
+                            <div className="text-[9px] text-gold-200 font-semibold uppercase tracking-wide leading-normal">
                               {label}
                             </div>
-                            <div className="font-tamil text-[11.5px] font-bold truncate">
+                            <div className="font-tamil text-[11.5px] font-bold leading-normal pt-0.5">
                               {dasa.lord.ta} தசை ({dasa.lord.en.split(" ")[0]})
                             </div>
                           </div>
@@ -503,8 +503,9 @@ export function HoroscopeReportPdf({
 
             <div className="rounded-lg border border-temple-border bg-ivory-100 p-3.5 text-[10.5px] space-y-1">
               <h3 className="font-bold uppercase tracking-wider text-maroon-800 text-xs">
-                Ayanamsa &amp; Ephemeris Metadata
+                Panchangam System, Ayanamsa &amp; Ephemeris Metadata
               </h3>
+              <p><strong>Panchangam System:</strong> {result.ephemerisSystem === "THIRUGANITHA" ? "Thiruganitha (Drik / VSOP87)" : "Vakya Panchangam (Classical Surya Siddhanta)"}</p>
               <p><strong>Ayanamsa:</strong> {result.ayanamsaType} ({result.ayanamsaDms.formatted} / {result.ayanamsaValue.toFixed(5)}°)</p>
               <p><strong>Node Type:</strong> {result.nodeType} Lunar Node (Rahu/Ketu strictly 180° opposite)</p>
               <p><strong>Ephemeris:</strong> {result.ephemerisSource}</p>

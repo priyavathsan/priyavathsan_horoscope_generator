@@ -11,6 +11,10 @@ import {
   dateToJulianDayUt,
   getAyanamsaDegrees,
 } from "./ephemeris";
+import {
+  VAKYA_EPHEMERIS_SOURCE_LABEL,
+  computeAllVakyaPlanets,
+} from "./vakya";
 import { calculateLagna } from "./lagna";
 import { localDateTimeToUtc, toDms } from "./nazhigai";
 import {
@@ -65,10 +69,28 @@ export function calculateHoroscope(
     input.timezone,
   );
 
-  // Ephemeris planetary positions
-  const ephemerisPlanets = computeAllEphemerisPlanets(birthUtc, ayanamsaValue, input.nodeType);
+  // Planetary positions engine: Vakya (Classical Surya Siddhanta) by default, or Thiruganitha (Drik / VSOP87)
+  const ephemerisSystem = input.ephemerisSystem ?? "VAKYA";
+  const ephemerisPlanets =
+    ephemerisSystem === "VAKYA"
+      ? computeAllVakyaPlanets(birthUtc, ayanamsaValue)
+      : computeAllEphemerisPlanets(birthUtc, ayanamsaValue, input.nodeType);
+  const ephemerisSourceLabel =
+    ephemerisSystem === "VAKYA"
+      ? VAKYA_EPHEMERIS_SOURCE_LABEL
+      : EPHEMERIS_SOURCE_LABEL;
   const astroMoonLon = ephemerisPlanets.MOON.siderealLongitude;
   const astroMoonStar = getStarPadhamFromLongitude(astroMoonLon);
+
+  pushAudit({
+    engine: "Panchangam System",
+    titleEn: ephemerisSystem === "VAKYA" ? "Vakya Panchangam (Surya Siddhanta)" : "Thiruganitha / Drik Ephemeris",
+    titleTa: ephemerisSystem === "VAKYA" ? "வாக்கிய பஞ்சாங்கம் (சூர்ய சித்தாந்தம்)" : "திருக்கணித பஞ்சாங்கம் (த்ரிக் கணிதம்)",
+    detailsEn:
+      ephemerisSystem === "VAKYA"
+        ? "Planetary longitudes and retrograde (Vakra) statuses computed using classical Surya Siddhanta (Kali Ahargana, Manda & Sighra epicycles, Nirayana). Note: Printed regional Tamil Vakya editions (e.g. Pambu, Srirangam, Ahobila Matha) may apply regional Bija corrections and differ slightly for slow planets (Jupiter/Saturn)."
+        : `Planetary longitudes and retrograde statuses computed using ${EPHEMERIS_SOURCE_LABEL} with ${input.ayanamsa} Ayanamsa.`,
+  });
 
   const hasPanchangam =
     input.panchangam !== undefined &&
@@ -333,11 +355,12 @@ export function calculateHoroscope(
   return {
     calculatedAt: new Date().toISOString(),
     calculationMode: input.calculationMode,
+    ephemerisSystem,
     ayanamsaType: input.ayanamsa,
     ayanamsaValue,
     ayanamsaDms,
     nodeType: input.nodeType,
-    ephemerisSource: EPHEMERIS_SOURCE_LABEL,
+    ephemerisSource: ephemerisSourceLabel,
     birthUtcIso: birthUtc.toISOString(),
     julianDayUt,
     astronomicalSunriseLocal: astronomicalSunriseLocal ?? undefined,

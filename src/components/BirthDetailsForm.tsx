@@ -30,6 +30,7 @@ import {
 import type {
   AyanamsaType,
   CalculationMode,
+  EphemerisSystem,
   Gender,
   HoroscopeInput,
   LagnaTableEntry,
@@ -171,6 +172,9 @@ export function BirthDetailsForm({
   const [calculationMode, setCalculationMode] = useState<CalculationMode>(
     initialData?.calculationMode ?? "COMBINED",
   );
+  const [ephemerisSystem, setEphemerisSystem] = useState<EphemerisSystem>(
+    initialData?.ephemerisSystem ?? "VAKYA",
+  );
   const [nodeType, setNodeType] = useState<NodeType>(initialData?.nodeType ?? "MEAN");
 
   // UI states
@@ -308,6 +312,7 @@ export function BirthDetailsForm({
       ayanamsa,
       customAyanamsa: ayanamsa === "CUSTOM" ? Number.parseFloat(customAyanamsa) : null,
       calculationMode,
+      ephemerisSystem,
       nodeType,
       tamilYear: tamilYear.trim() || null,
       tamilMonth: tamilMonth.trim() || null,
@@ -999,6 +1004,17 @@ export function BirthDetailsForm({
               </div>
             )}
             <div className="space-y-1.5">
+              <Label htmlFor="ephemerisSystem">Panchangam System</Label>
+              <Select
+                id="ephemerisSystem"
+                value={ephemerisSystem}
+                onChange={(e) => setEphemerisSystem(e.target.value as EphemerisSystem)}
+              >
+                <option value="VAKYA">Vakya (Surya Siddhanta — Default)</option>
+                <option value="THIRUGANITHA">Thiruganitha (Drik / VSOP87)</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="calcMode">Calculation Mode</Label>
               <Select
                 id="calcMode"
@@ -1042,7 +1058,8 @@ export function BirthDetailsForm({
       {/* Submit Bar */}
       <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold-400/60 bg-ivory-50/95 backdrop-blur-md px-5 py-3.5 shadow-temple-lg">
         <div className="text-xs text-temple-muted">
-          Mode: <strong className="text-maroon-800">{calculationMode}</strong> • Ayanamsa:{" "}
+          System: <strong className="text-maroon-800">{ephemerisSystem}</strong> • Mode:{" "}
+          <strong className="text-maroon-800">{calculationMode}</strong> • Ayanamsa:{" "}
           <strong className="text-maroon-800">{ayanamsa}</strong>
         </div>
         <div className="flex items-center gap-3">
