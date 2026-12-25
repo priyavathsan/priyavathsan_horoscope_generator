@@ -1,3 +1,4 @@
+import { NAKSHATRAS } from "./constants";
 import {
   buildPlanetaryPositions,
   buildSouthIndianNavamsaChart,
@@ -16,7 +17,7 @@ import {
   computeAllVakyaPlanets,
 } from "./vakya";
 import { calculateLagna } from "./lagna";
-import { localDateTimeToUtc, toDms } from "./nazhigai";
+import { fromTotalVinadi, localDateTimeToUtc, subtractNazhigai, toDms } from "./nazhigai";
 import {
   calculateAdiyanthamParamaNazhigai,
   calculateMoonPosition,
@@ -106,6 +107,8 @@ export function calculateHoroscope(
     throw new Error("Panchangam inputs are mandatory in Traditional Panchangam mode.");
   }
 
+  let effectiveNakshatraIndex = input.panchangam?.nakshatra ?? 0;
+
   if (hasPanchangam && input.panchangam) {
     adiyantham = calculateAdiyanthamParamaNazhigai(
       input.panchangam.previousStarEnding,
@@ -119,15 +122,6 @@ export function calculateHoroscope(
       detailsEn: adiyantham.workingLinesEn.join(" | "),
       detailsTa: adiyantham.workingLinesTa.join(" | "),
     });
-    for (const w of adiyantham.warnings) {
-      pushAudit({
-        engine: "Engine 1: Adiyantham",
-        titleEn: "Panchangam Consistency Warning",
-        titleTa: "பஞ்சாங்க எச்சரிக்கை",
-        detailsEn: w,
-        severity: "WARNING",
-      });
-    }
 
     udhayathi = calculateUdhayathiAndElapsed({
       sunrise: input.panchangam.sunrise,
@@ -136,12 +130,85 @@ export function calculateHoroscope(
       previousDayRemainingTotalVinadi: adiyantham.previousDayRemaining.totalVinadi,
       adiyanthamTotalVinadi: adiyantham.adiyanthamParamaNazhigai.totalVinadi,
     });
+
+    // If birth occurred after the entered Nakshatra ended, automatically advance to the next Nakshatra
+    if (udhayathi.birthNakshatraElapsed.totalVinadi > adiyantham.adiyanthamParamaNazhigai.totalVinadi) {
+      const enteredStar = NAKSHATRAS[effectiveNakshatraIndex]!;
+      const moonSpeed = Math.max(10, Math.min(16, ephemerisPlanets.MOON.speedDegPerDay || 13.176));
+      const estNextTotalVinadi = Math.round(((360 / 27) / moonSpeed) * 3600);
+
+      let overflowVinadi =
+        udhayathi.birthNakshatraElapsed.totalVinadi -
+        adiyantham.adiyanthamParamaNazhigai.totalVinadi;
+      let prevEndingVinadi = adiyantham.todayStarDuration.totalVinadi;
+      effectiveNakshatraIndex = (effectiveNakshatraIndex + 1) % 27;
+
+      while (overflowVinadi > estNextTotalVinadi) {
+        overflowVinadi -= estNextTotalVinadi;
+        prevEndingVinadi = (prevEndingVinadi + estNextTotalVinadi) % 3600;
+        effectiveNakshatraIndex = (effectiveNakshatraIndex + 1) % 27;
+      }
+
+      const nextStar = NAKSHATRAS[effectiveNakshatraIndex]!;
+      const nextAdiyantham = fromTotalVinadi(estNextTotalVinadi);
+      const nextPrevEnding = fromTotalVinadi(prevEndingVinadi);
+      const nextPrevRem = subtractNazhigai(fromTotalVinadi(3600), nextPrevEnding);
+      const nextTodayDur = subtractNazhigai(nextAdiyantham, nextPrevRem);
+      const nextElapsed = fromTotalVinadi(overflowVinadi);
+      const nextRemaining = subtractNazhigai(nextAdiyantham, nextElapsed);
+
+      adiyantham = {
+        previousStarEnding: nextPrevEnding,
+        previousDayRemaining: nextPrevRem,
+        todayStarDuration: nextTodayDur,
+        adiyanthamParamaNazhigai: nextAdiyantham,
+        warnings: [],
+        workingLinesEn: [
+          `Entered Nakshatra (${enteredStar.en}) ended at ${input.panchangam.todayStarDuration} Nazhigai; birth Udhayathi (${udhayathi.udhayathiNazhigai.formatted}) is after it.`,
+          `Automatically advanced to next Nakshatra: ${nextStar.en} (${nextStar.ta}).`,
+          `Elapsed in ${nextStar.en} = ${udhayathi.udhayathiNazhigai.formatted} - ${input.panchangam.todayStarDuration} = ${nextElapsed.formatted} (${nextElapsed.totalVinadi} Vinadi).`,
+          `Estimated Adiyantham for ${nextStar.en} (from Moon speed ${moonSpeed.toFixed(2)}°/day) = ${nextAdiyantham.formatted} (${nextAdiyantham.totalVinadi} Vinadi).`,
+        ],
+        workingLinesTa: [
+          `உள்ளிட்ட நட்சத்திரம் (${enteredStar.ta}) ${input.panchangam.todayStarDuration} நாழிகையில் முடிந்ததால், அடுத்த நட்சத்திரம் (${nextStar.ta}) தானாக தேர்வு செய்யப்பட்டது.`,
+          `${nextStar.ta} நட்சத்திரத்தில் கழிந்த நேரம் = ${nextElapsed.formatted} | மதிப்பிடப்பட்ட ஆதியந்த பரம நாழிகை = ${nextAdiyantham.formatted}.`,
+        ],
+      };
+
+      udhayathi = {
+        ...udhayathi,
+        previousDayRemaining: nextPrevRem,
+        birthNakshatraElapsed: nextElapsed,
+        remainingNakshatraDuration: nextRemaining,
+        isWithinProvidedNakshatra: true,
+        warnings: udhayathi.warnings.filter((w) => !w.includes("select the next Nakshatra")),
+      };
+
+      pushAudit({
+        engine: "Engine 2: Auto-Advance",
+        titleEn: "Automatic Next Nakshatra Selection",
+        titleTa: "அடுத்த நட்சத்திரம் தானியங்கி தேர்வு",
+        detailsEn: `Entered ${enteredStar.en} (${enteredStar.ta}) ended before birth; automatically switched to ${nextStar.en} (${nextStar.ta}) with ${nextElapsed.formatted} elapsed and ${nextRemaining.formatted} remaining (estimated total ${nextAdiyantham.formatted}).`,
+        detailsTa: `${enteredStar.ta} முடிந்ததால் தானாக ${nextStar.ta} நட்சத்திரத்திற்கு மாற்றப்பட்டது (கழிந்தது: ${nextElapsed.formatted}, மீதி: ${nextRemaining.formatted}).`,
+      });
+    } else {
+      for (const w of adiyantham.warnings) {
+        pushAudit({
+          engine: "Engine 1: Adiyantham",
+          titleEn: "Panchangam Consistency Warning",
+          titleTa: "பஞ்சாங்க எச்சரிக்கை",
+          detailsEn: w,
+          severity: "WARNING",
+        });
+      }
+    }
+
     pushAudit({
       engine: "Engine 2: Udhayathi",
       titleEn: "Udhayathi Nazhigai & Elapsed Nakshatra",
       titleTa: "உதயாதி நாழிகை மற்றும் கழிந்த நாழிகை",
       formula: "Udhayathi = (Birth - Sunrise) / 24s per Vinadi; Elapsed = Prev Rem + Udhayathi",
-      detailsEn: `Sunrise ${udhayathi.sunrise}, Birth ${udhayathi.birthTime} → Udhayathi ${udhayathi.udhayathiNazhigai.formatted} (${udhayathi.udhayathiNazhigai.totalVinadi} Vinadi). Elapsed = ${udhayathi.previousDayRemaining.formatted} + ${udhayathi.udhayathiNazhigai.formatted} = ${udhayathi.birthNakshatraElapsed.formatted}. Remaining = ${udhayathi.remainingNakshatraDuration.formatted}.`,
+      detailsEn: `Sunrise ${udhayathi.sunrise}, Birth ${udhayathi.birthTime} → Udhayathi ${udhayathi.udhayathiNazhigai.formatted} (${udhayathi.udhayathiNazhigai.totalVinadi} Vinadi). Elapsed = ${udhayathi.birthNakshatraElapsed.formatted}. Remaining = ${udhayathi.remainingNakshatraDuration.formatted}.`,
     });
     for (const w of udhayathi.warnings) {
       pushAudit({
@@ -163,7 +230,7 @@ export function calculateHoroscope(
 
   if (useTraditionalPanchangam && adiyantham && udhayathi && input.panchangam) {
     nakshatraResult = calculateNakshatraAndPadham({
-      nakshatraIndex: input.panchangam.nakshatra,
+      nakshatraIndex: effectiveNakshatraIndex,
       adiyanthamTotalVinadi: adiyantham.adiyanthamParamaNazhigai.totalVinadi,
       elapsedTotalVinadi: udhayathi.birthNakshatraElapsed.totalVinadi,
       astronomicalMoonLon: astroMoonLon,
@@ -214,7 +281,7 @@ export function calculateHoroscope(
     traditional:
       useTraditionalPanchangam && input.panchangam
         ? {
-            nakshatraIndex: input.panchangam.nakshatra,
+            nakshatraIndex: effectiveNakshatraIndex,
             elapsedFraction: nakshatraResult.elapsedFractionDecimal,
           }
         : undefined,

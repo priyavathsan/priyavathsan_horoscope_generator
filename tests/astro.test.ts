@@ -354,4 +354,36 @@ describe("Traditional South Indian Vedic Jathagam Calculator — Mandatory Tests
     expect(moon?.rasi.en).toBe("Kumbam");
     expect(res.lagna.lagnaRasi.en).toBe("Mesham");
   });
+
+  // Test 13: Auto-advance to next Nakshatra when elapsed > Adiyantham
+  it("automatically selects next Nakshatra when birth time exceeds today's Nakshatra ending", () => {
+    const res = calculateHoroscope({
+      name: "Auto Advance Test",
+      gender: "MALE",
+      dob: "1987-12-26",
+      birthTime: "14:50",
+      birthplace: "Chennai",
+      latitude: 13.0827,
+      longitude: 80.2707,
+      timezone: "Asia/Kolkata",
+      ayanamsa: "LAHIRI",
+      calculationMode: "COMBINED",
+      ephemerisSystem: "VAKYA",
+      nodeType: "MEAN",
+      panchangam: {
+        nakshatra: 23, // Shatabhisha (ended at 04.00)
+        previousStarEnding: "07.50",
+        todayStarDuration: "04.00",
+        sunrise: "06:28",
+      },
+      manualPlanets: [],
+    });
+
+    expect(res.nakshatra.nakshatra.en).toBe("Purva Bhadrapada");
+    expect(res.udhayathi?.birthNakshatraElapsed.formatted).toBe("16.55");
+    expect(res.udhayathi?.isWithinProvidedNakshatra).toBe(true);
+    expect(res.dasa.lord.planet).toBe("JUPITER");
+    expect(res.dasa.traditionalBalance.years).toBeGreaterThan(0);
+    expect(res.warnings.some((w) => w.includes("select the next Nakshatra"))).toBe(false);
+  });
 });
