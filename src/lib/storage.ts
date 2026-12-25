@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { getPrismaClient } from "./prisma";
@@ -45,28 +46,49 @@ interface LocalStoreFile {
   settings: AppSettingsData;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME,
+);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), "jathagam-data")
+  : path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "horoscopes.json");
+
+const globalForStore = globalThis as unknown as {
+  __jathagamLocalStore?: LocalStoreFile;
+};
 
 async function readLocalStore(): Promise<LocalStoreFile> {
   try {
     const raw = await fs.readFile(DATA_FILE, "utf8");
     const parsed = JSON.parse(raw) as Partial<LocalStoreFile>;
-    return {
+    const store: LocalStoreFile = {
       horoscopes: Array.isArray(parsed.horoscopes) ? parsed.horoscopes : [],
       settings: { ...DEFAULT_APP_SETTINGS, ...(parsed.settings ?? {}) },
     };
+    globalForStore.__jathagamLocalStore = store;
+    return store;
   } catch {
-    return {
+    if (globalForStore.__jathagamLocalStore) {
+      return globalForStore.__jathagamLocalStore;
+    }
+    const empty: LocalStoreFile = {
       horoscopes: [],
       settings: { ...DEFAULT_APP_SETTINGS },
     };
+    globalForStore.__jathagamLocalStore = empty;
+    return empty;
   }
 }
 
 async function writeLocalStore(store: LocalStoreFile): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(DATA_FILE, JSON.stringify(store, null, 2), "utf8");
+  globalForStore.__jathagamLocalStore = store;
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(DATA_FILE, JSON.stringify(store, null, 2), "utf8");
+  } catch {
+    // Read-only or restricted filesystem fallback: data remains in memory for this runtime instance.
+  }
 }
 
 function mapPrismaRecordToSaved(row: {
@@ -198,7 +220,9 @@ export async function getStorageStatus(): Promise<{
   if (!prisma) {
     return {
       backend: "local-json",
-      message: "DATABASE_URL is not configured. Using local JSON storage (data/horoscopes.json).",
+      message: IS_SERVERLESS
+        ? "DATABASE_URL is not configured. Using temporary serverless storage (/tmp). Connect PostgreSQL for permanent saves."
+        : "DATABASE_URL is not configured. Using local JSON storage (data/horoscopes.json).",
     };
   }
   try {
@@ -210,7 +234,9 @@ export async function getStorageStatus(): Promise<{
   } catch {
     return {
       backend: "local-json",
-      message: "PostgreSQL unreachable. Automatically using local JSON fallback (data/horoscopes.json).",
+      message: IS_SERVERLESS
+        ? "PostgreSQL unreachable. Using temporary serverless storage (/tmp). Verify DATABASE_URL for permanent saves."
+        : "PostgreSQL unreachable. Automatically using local JSON fallback (data/horoscopes.json).",
     };
   }
 }

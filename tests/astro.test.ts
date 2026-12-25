@@ -328,4 +328,30 @@ describe("Traditional South Indian Vedic Jathagam Calculator — Mandatory Tests
     expect(drikMercury?.retrograde).toBe(true);
     expect(drikRes.ephemerisSystem).toBe("THIRUGANITHA");
   });
+
+  // Test 12: Verify Bija-corrected Vakya Jupiter (Meenam) and Saturn (Dhanusu) on 1987-12-26 14:50 IST
+  it("places Jupiter in Meenam and Saturn in Dhanusu on 1987-12-26 14:50 IST in Vakya mode", () => {
+    const res = calculateHoroscope({
+      name: "1987-12-26 Native",
+      gender: "MALE",
+      dob: "1987-12-26",
+      birthTime: "14:50",
+      birthplace: "Chennai",
+      latitude: 13.0827,
+      longitude: 80.2707,
+      timezone: "Asia/Kolkata",
+      ayanamsa: "LAHIRI",
+      calculationMode: "COMBINED",
+      ephemerisSystem: "VAKYA",
+      nodeType: "MEAN",
+      manualPlanets: [],
+    });
+    const jup = res.planets.find((p) => p.planet.key === "JUPITER");
+    const sat = res.planets.find((p) => p.planet.key === "SATURN");
+    const moon = res.planets.find((p) => p.planet.key === "MOON");
+    expect(jup?.rasi.en).toBe("Meenam");
+    expect(sat?.rasi.en).toBe("Dhanusu");
+    expect(moon?.rasi.en).toBe("Kumbam");
+    expect(res.lagna.lagnaRasi.en).toBe("Mesham");
+  });
 });

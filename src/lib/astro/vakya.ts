@@ -23,7 +23,8 @@ const ELAPSED_KALI_YEARS = 1955880000; // Years elapsed in Kalpa at start of Kal
 // Midnight at Ujjain (75.777° E) on Feb 18, 3102 BCE (JD 588465.5 local -> UTC)
 const KALI_JD_UTC = 588465.5 - 75.777 / 360;
 
-// Standard Surya Siddhanta revolutions per Mahayuga (Ranganatha Ch. 1 constants)
+// Bija-corrected Surya Siddhanta revolutions per Mahayuga
+// (Ranganatha Jupiter -8 Bija: 364212; Saturn Bija: 146586 aligned with Vakya Sani Peyarchi)
 const REV_PER_MAHAYUGA = {
   SUN: 4320000,
   MOON: 57753336,
@@ -31,9 +32,9 @@ const REV_PER_MAHAYUGA = {
   RAHU: 232238,
   MARS: 2296832,
   MERCURY_SIGHRA: 17937060,
-  JUPITER: 364220,
+  JUPITER: 364212,
   VENUS_SIGHRA: 7022376,
-  SATURN: 146568,
+  SATURN: 146586,
 } as const;
 
 // Apsis (Mandocca) revolutions per Kalpa (Surya Siddhanta Ch. 1, verses 41–42)
@@ -190,4 +191,4 @@ export function computeAllVakyaPlanets(
 }
 
 export const VAKYA_EPHEMERIS_SOURCE_LABEL =
-  "Vakya Panchangam (Classical Surya Siddhanta — Kali Ahargana, Manda & Sighra epicycles, Nirayana)";
+  "Vakya Panchangam (Bija-corrected Surya Siddhanta — Kali Ahargana, Manda & Sighra epicycles, Nirayana)";
